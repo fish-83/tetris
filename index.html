@@ -12,7 +12,7 @@
         <canvas id="board" width="300" height="600"></canvas>
         <div id="overlay" class="overlay hidden">
           <h1 id="overlay-title">TETRIS</h1>
-          <p id="overlay-copy">Enterでスタート</p>
+          <p id="overlay-copy">Startでスタート</p>
           <button id="start-button" type="button">Start</button>
         </div>
       </section>
@@ -59,6 +59,17 @@
           <span>P 一時停止</span>
         </div>
       </aside>
+
+      <section class="touch-controls" aria-label="Touch controls">
+        <button type="button" data-action="hold" aria-label="Hold">Hold</button>
+        <button type="button" data-action="rotate-left" aria-label="Rotate left">↶</button>
+        <button type="button" data-action="rotate-right" aria-label="Rotate right">↷</button>
+        <button type="button" data-action="pause" aria-label="Pause">Pause</button>
+        <button type="button" data-action="left" aria-label="Move left">←</button>
+        <button type="button" data-action="down" aria-label="Soft drop">↓</button>
+        <button type="button" data-action="right" aria-label="Move right">→</button>
+        <button type="button" data-action="hard-drop" aria-label="Hard drop">Drop</button>
+      </section>
     </main>
 
     <script src="script.js"></script>

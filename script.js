@@ -66,6 +66,7 @@ const overlayTitle = document.querySelector("#overlay-title");
 const overlayCopy = document.querySelector("#overlay-copy");
 const startButton = document.querySelector("#start-button");
 const pauseButton = document.querySelector("#pause-button");
+const touchControls = document.querySelector(".touch-controls");
 
 let board = createBoard();
 let bag = [];
@@ -233,6 +234,13 @@ function hardDrop() {
   dropPiece();
 }
 
+function softDrop() {
+  if (movePiece(0, 1)) {
+    score += 1;
+    updateStats();
+  }
+}
+
 function rotatePiece(direction) {
   if (!running || paused || gameOver || activePiece.type === "O") return;
   const rotated = rotateMatrix(activePiece.matrix, direction);
@@ -385,7 +393,7 @@ function togglePause() {
   paused = !paused;
   pauseButton.textContent = paused ? "Resume" : "Pause";
   overlayTitle.textContent = "PAUSED";
-  overlayCopy.textContent = "Pで再開";
+  overlayCopy.textContent = "Pauseで再開";
   startButton.textContent = "Resume";
   overlay.classList.toggle("hidden", !paused);
 }
@@ -400,12 +408,38 @@ function endGame() {
   overlay.classList.remove("hidden");
 }
 
+function startOrRestart() {
+  resetGame();
+  requestAnimationFrame(update);
+}
+
+function runAction(action) {
+  if (action === "start") {
+    startOrRestart();
+    return;
+  }
+
+  if (action === "pause") {
+    togglePause();
+    return;
+  }
+
+  if (!running || paused || gameOver) return;
+
+  if (action === "left") movePiece(-1, 0);
+  if (action === "right") movePiece(1, 0);
+  if (action === "down") softDrop();
+  if (action === "rotate-right") rotatePiece(1);
+  if (action === "rotate-left") rotatePiece(-1);
+  if (action === "hard-drop") hardDrop();
+  if (action === "hold") holdCurrentPiece();
+}
+
 document.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && (!running || gameOver || paused)) {
     if (paused) togglePause();
     else {
-      resetGame();
-      requestAnimationFrame(update);
+      startOrRestart();
     }
     return;
   }
@@ -419,12 +453,7 @@ document.addEventListener("keydown", (event) => {
 
   if (event.key === "ArrowLeft") movePiece(-1, 0);
   if (event.key === "ArrowRight") movePiece(1, 0);
-  if (event.key === "ArrowDown") {
-    if (movePiece(0, 1)) {
-      score += 1;
-      updateStats();
-    }
-  }
+  if (event.key === "ArrowDown") softDrop();
   if (event.key === "ArrowUp" || event.key.toLowerCase() === "x") rotatePiece(1);
   if (event.key.toLowerCase() === "z") rotatePiece(-1);
   if (event.code === "Space") {
@@ -439,11 +468,44 @@ startButton.addEventListener("click", () => {
     togglePause();
     return;
   }
-  resetGame();
-  requestAnimationFrame(update);
+  startOrRestart();
 });
 
 pauseButton.addEventListener("click", togglePause);
+
+touchControls.addEventListener("pointerdown", (event) => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+
+  event.preventDefault();
+  button.setPointerCapture(event.pointerId);
+  button.classList.add("is-pressed");
+
+  const action = button.dataset.action;
+  runAction(action);
+
+  let repeatInterval = null;
+  let repeatDelay = null;
+
+  const stopPress = () => {
+    if (repeatDelay) window.clearTimeout(repeatDelay);
+    if (repeatInterval) window.clearInterval(repeatInterval);
+    button.classList.remove("is-pressed");
+    button.removeEventListener("pointerup", stopPress);
+    button.removeEventListener("pointercancel", stopPress);
+    button.removeEventListener("pointerleave", stopPress);
+  };
+
+  button.addEventListener("pointerup", stopPress);
+  button.addEventListener("pointercancel", stopPress);
+  button.addEventListener("pointerleave", stopPress);
+
+  if (action !== "left" && action !== "right" && action !== "down") return;
+
+  repeatDelay = window.setTimeout(() => {
+    repeatInterval = window.setInterval(() => runAction(action), action === "down" ? 55 : 95);
+  }, 220);
+});
 
 overlay.classList.remove("hidden");
 draw();
