@@ -473,6 +473,10 @@ startButton.addEventListener("click", () => {
 
 pauseButton.addEventListener("click", togglePause);
 
+["contextmenu", "selectstart", "dragstart"].forEach((eventName) => {
+  touchControls.addEventListener(eventName, (event) => event.preventDefault());
+});
+
 touchControls.addEventListener("pointerdown", (event) => {
   const button = event.target.closest("button[data-action]");
   if (!button) return;
