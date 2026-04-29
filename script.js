@@ -3,6 +3,9 @@ const ROWS = 20;
 const BLOCK = 30;
 const PREVIEW_BLOCK = 24;
 const LINE_POINTS = [0, 100, 300, 500, 800];
+const LINES_PER_LEVEL = 5;
+const LANDING_EFFECT_MS = 180;
+const LINE_CLEAR_EFFECT_MS = 240;
 
 const COLORS = {
   I: "#33d6c4",
@@ -82,6 +85,8 @@ let lastTime = 0;
 let running = false;
 let paused = false;
 let gameOver = false;
+let landingEffects = [];
+let lineClearEffects = [];
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => Array(COLS).fill(null));
@@ -126,6 +131,8 @@ function resetGame() {
   running = true;
   paused = false;
   gameOver = false;
+  landingEffects = [];
+  lineClearEffects = [];
   overlay.classList.add("hidden");
   updateStats();
   draw();
@@ -160,7 +167,25 @@ function collides(piece, offsetX = 0, offsetY = 0, matrix = piece.matrix) {
   return false;
 }
 
+function getPieceCells(piece) {
+  const cells = [];
+  piece.matrix.forEach((row, y) => {
+    row.forEach((cell, x) => {
+      const boardY = piece.y + y;
+      if (cell && boardY >= 0) {
+        cells.push({
+          x: piece.x + x,
+          y: boardY,
+          type: piece.type,
+        });
+      }
+    });
+  });
+  return cells;
+}
+
 function mergePiece() {
+  const landedCells = getPieceCells(activePiece);
   activePiece.matrix.forEach((row, y) => {
     row.forEach((cell, x) => {
       if (cell && activePiece.y + y >= 0) {
@@ -168,25 +193,30 @@ function mergePiece() {
       }
     });
   });
+  addLandingEffect(landedCells);
 }
 
 function clearLines() {
-  let cleared = 0;
+  const fullRows = [];
   for (let y = ROWS - 1; y >= 0; y -= 1) {
     if (board[y].every(Boolean)) {
-      board.splice(y, 1);
-      board.unshift(Array(COLS).fill(null));
-      cleared += 1;
-      y += 1;
+      fullRows.push(y);
     }
   }
 
-  if (cleared > 0) {
-    lines += cleared;
-    level = Math.floor(lines / 10) + 1;
-    score += LINE_POINTS[cleared] * level;
-    updateStats();
-  }
+  if (fullRows.length === 0) return;
+
+  addLineClearEffect(fullRows);
+
+  const fullRowSet = new Set(fullRows);
+  const remainingRows = board.filter((_, y) => !fullRowSet.has(y));
+  const newRows = Array.from({ length: fullRows.length }, () => Array(COLS).fill(null));
+  board = [...newRows, ...remainingRows];
+
+  lines += fullRows.length;
+  level = Math.floor(lines / LINES_PER_LEVEL) + 1;
+  score += LINE_POINTS[fullRows.length] * level;
+  updateStats();
 }
 
 function spawnNextPiece() {
@@ -273,7 +303,7 @@ function holdCurrentPiece() {
 }
 
 function getDropInterval() {
-  return Math.max(90, 820 - (level - 1) * 65);
+  return Math.max(70, 760 - (level - 1) * 85);
 }
 
 function update(time = 0) {
@@ -363,7 +393,62 @@ function drawPreview(context, canvas, piece) {
   drawMatrix(context, matrix, originX, originY, PREVIEW_BLOCK, piece.type);
 }
 
+function addLandingEffect(cells) {
+  const start = performance.now();
+  landingEffects.push(...cells.map((cell) => ({ ...cell, start })));
+}
+
+function addLineClearEffect(rows) {
+  const start = performance.now();
+  lineClearEffects.push(...rows.map((y) => ({ y, start })));
+}
+
+function drawLandingEffects(now) {
+  landingEffects = landingEffects.filter((effect) => now - effect.start < LANDING_EFFECT_MS);
+
+  landingEffects.forEach((effect) => {
+    const progress = (now - effect.start) / LANDING_EFFECT_MS;
+    const inset = Math.max(0, 5 - progress * 5);
+    const alpha = 0.42 * (1 - progress);
+
+    boardContext.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+    boardContext.fillRect(
+      effect.x * BLOCK + inset,
+      effect.y * BLOCK + inset,
+      BLOCK - inset * 2,
+      BLOCK - inset * 2,
+    );
+
+    boardContext.strokeStyle = `rgba(244, 197, 66, ${0.78 * (1 - progress)})`;
+    boardContext.lineWidth = 2;
+    boardContext.strokeRect(
+      effect.x * BLOCK + 2,
+      effect.y * BLOCK + 2,
+      BLOCK - 4,
+      BLOCK - 4,
+    );
+  });
+}
+
+function drawLineClearEffects(now) {
+  lineClearEffects = lineClearEffects.filter((effect) => now - effect.start < LINE_CLEAR_EFFECT_MS);
+
+  lineClearEffects.forEach((effect) => {
+    const progress = (now - effect.start) / LINE_CLEAR_EFFECT_MS;
+    const sweepWidth = boardCanvas.width * progress;
+    const alpha = 0.7 * (1 - progress);
+
+    boardContext.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+    boardContext.fillRect(0, effect.y * BLOCK, boardCanvas.width, BLOCK);
+
+    boardContext.fillStyle = `rgba(244, 197, 66, ${0.84 * (1 - progress)})`;
+    boardContext.fillRect(0, effect.y * BLOCK, sweepWidth, BLOCK);
+  });
+}
+
 function draw() {
+  const now = performance.now();
+
   drawBoardBackground();
 
   board.forEach((row, y) => {
@@ -384,6 +469,8 @@ function draw() {
     );
   }
 
+  drawLandingEffects(now);
+  drawLineClearEffects(now);
   drawPreview(holdContext, holdCanvas, holdPiece);
   drawPreview(nextContext, nextCanvas, nextPiece);
 }
