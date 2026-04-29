@@ -8,6 +8,7 @@
   --muted: #a5b2b8;
   --accent: #f4c542;
   --danger: #f15f5f;
+  --touch-controls-height: 138px;
 }
 
 * {
@@ -235,22 +236,66 @@ button:hover {
 @media (max-width: 700px) {
   body {
     align-items: start;
-    padding: 10px 0 150px;
+    min-height: 100dvh;
+    overflow: hidden;
+    padding: 8px 0 calc(var(--touch-controls-height) + max(8px, env(safe-area-inset-bottom)));
   }
 
   .game-shell {
     grid-template-columns: 1fr;
     width: min(94vw, 390px);
-    gap: 12px;
+    max-height: calc(100dvh - var(--touch-controls-height) - max(16px, env(safe-area-inset-bottom)));
+    gap: 8px;
   }
 
   .play-area {
-    width: min(100%, calc((100svh - 176px) / 2));
+    width: min(70vw, 100%, calc((100dvh - 324px - max(8px, env(safe-area-inset-bottom))) / 2));
+    min-width: 0;
     justify-self: center;
   }
 
   .side-panel {
-    gap: 12px;
+    gap: 8px;
+  }
+
+  .brand {
+    display: none;
+  }
+
+  .stats {
+    min-height: 48px;
+  }
+
+  .stats div {
+    padding: 8px 10px;
+  }
+
+  .stats span,
+  .preview-card span {
+    font-size: 0.68rem;
+  }
+
+  .stats strong {
+    margin-top: 2px;
+    font-size: 1rem;
+  }
+
+  .preview-grid {
+    gap: 8px;
+  }
+
+  .preview-card {
+    display: grid;
+    grid-template-columns: auto 64px;
+    align-items: center;
+    min-height: 72px;
+    padding: 8px 10px;
+  }
+
+  .preview-card canvas {
+    width: 64px;
+    margin-top: 0;
+    justify-self: end;
   }
 
   .controls {
@@ -262,9 +307,16 @@ button:hover {
     left: 50%;
     bottom: max(8px, env(safe-area-inset-bottom));
     width: min(94vw, 390px);
+    min-height: var(--touch-controls-height);
+    gap: 8px;
+    padding: 10px;
     transform: translateX(-50%);
     z-index: 5;
     box-shadow: 0 14px 44px rgba(0, 0, 0, 0.46);
+  }
+
+  .touch-controls button {
+    min-height: 54px;
   }
 }
 
